@@ -1,0 +1,1 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>org.example</groupId><artifactId>supplier-delivery-system</artifactId><version>1.0.0</version><packaging>pom</packaging><modules><module>api-gateway</module><module>supplier-service</module><module>order-service</module><module>delivery-service</module></modules></project>

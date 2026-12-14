@@ -1,0 +1,13 @@
+http:
+  routers:
+    gateway:
+      rule: PathPrefix(`/`)
+      entryPoints: [web]
+      service: gateway
+  services:
+    gateway:
+      loadBalancer:
+        servers:
+          - url: http://api-gateway:8080
+        responseForwarding:
+          flushInterval: -1ms

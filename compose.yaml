@@ -1,0 +1,95 @@
+name: supplier-delivery
+services:
+  traefik:
+    image: traefik:v3.5
+    command: ["--entrypoints.web.address=:80", "--providers.file.filename=/etc/traefik/dynamic.yml", "--accesslog=true"]
+    ports: ["127.0.0.1:8080:80"]
+    volumes: ["./traefik.yml:/etc/traefik/dynamic.yml:ro"]
+    networks: [edge]
+    depends_on:
+      api-gateway: {condition: service_healthy}
+  api-gateway:
+    build: ./api-gateway
+    networks: [edge, backend]
+    healthcheck: &apphealth
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 30s
+  supplier-service:
+    build: ./supplier-service
+    networks: [backend, supplier-data]
+    depends_on:
+      supplier-db: {condition: service_healthy}
+    healthcheck: *apphealth
+  order-service:
+    build: ./order-service
+    networks: [backend, order-data]
+    depends_on:
+      order-db: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    healthcheck: *apphealth
+  delivery-service:
+    build: ./delivery-service
+    networks: [backend, delivery-data]
+    depends_on:
+      delivery-db: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    healthcheck: *apphealth
+  supplier-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: suppliers_db
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: labpass
+    volumes: ["supplier-db-data:/var/lib/postgresql/data"]
+    networks: [supplier-data]
+    healthcheck: &dbhealth
+      test: ["CMD-SHELL", "pg_isready -U app -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  order-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: orders_db
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: labpass
+    volumes: ["order-db-data:/var/lib/postgresql/data"]
+    networks: [order-data]
+    healthcheck: *dbhealth
+  delivery-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: deliveries_db
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: labpass
+    volumes: ["delivery-db-data:/var/lib/postgresql/data"]
+    networks: [delivery-data]
+    healthcheck: *dbhealth
+  rabbitmq:
+    image: rabbitmq:4.1-management
+    environment:
+      RABBITMQ_DEFAULT_USER: lab
+      RABBITMQ_DEFAULT_PASS: labpass
+    ports: ["127.0.0.1:15672:15672"]
+    volumes: ["rabbit-data:/var/lib/rabbitmq"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+networks:
+  edge: {}
+  backend: {}
+  supplier-data: {internal: true}
+  order-data: {internal: true}
+  delivery-data: {internal: true}
+volumes:
+  supplier-db-data: {}
+  order-db-data: {}
+  delivery-db-data: {}
+  rabbit-data: {}

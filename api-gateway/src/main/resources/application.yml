@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 1500
+            response-timeout: 12s
+          routes:
+            - id: order-events
+              uri: http://order-service:8080
+              predicates:
+                - Path=/api/orders/*/events
+              metadata:
+                response-timeout: -1
+            - id: orders
+              uri: http://order-service:8080
+              predicates:
+                - Path=/api/orders,/api/orders/**
+            - id: suppliers
+              uri: http://supplier-service:8080
+              predicates:
+                - Path=/api/suppliers,/api/suppliers/**
+            - id: deliveries
+              uri: http://delivery-service:8080
+              predicates:
+                - Path=/api/deliveries,/api/deliveries/**
+            - id: supplier-health
+              uri: http://supplier-service:8080
+              predicates:
+                - Path=/health/supplier
+              filters:
+                - SetPath=/actuator/health
+            - id: order-health
+              uri: http://order-service:8080
+              predicates:
+                - Path=/health/order
+              filters:
+                - SetPath=/actuator/health
+            - id: delivery-health
+              uri: http://delivery-service:8080
+              predicates:
+                - Path=/health/delivery
+              filters:
+                - SetPath=/actuator/health
+server:
+  port: 8080
+  error:
+    include-message: always
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

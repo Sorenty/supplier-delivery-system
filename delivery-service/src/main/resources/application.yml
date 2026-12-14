@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: delivery-service
+  datasource:
+    url: jdbc:postgresql://delivery-db:5432/deliveries_db?connectTimeout=3&socketTimeout=5
+    username: app
+    password: ${DB_PASSWORD:labpass}
+    hikari:
+      connection-timeout: 3000
+      maximum-pool-size: 8
+  sql:
+    init:
+      mode: always
+  rabbitmq:
+    host: rabbitmq
+    username: lab
+    password: ${RABBIT_PASSWORD:labpass}
+    connection-timeout: 3s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        prefetch: 1
+        concurrency: 1
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 500ms
+          multiplier: 2
+server:
+  port: 8080
+  error:
+    include-message: always
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
